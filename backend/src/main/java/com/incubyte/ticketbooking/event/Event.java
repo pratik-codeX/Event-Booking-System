@@ -102,4 +102,28 @@ public class Event {
 
         this.seatsAvailable += seats;
     }
+
+    public void updateDetails(
+            String eventCode,
+            String name,
+            String venue,
+            String category,
+            LocalDateTime eventDateTime,
+            BigDecimal ticketPrice,
+            Integer seatsAvailable) {
+        if (seatsAvailable == null || seatsAvailable < 0) {
+            throw new IllegalArgumentException("Available seats cannot be negative");
+        }
+        if (ticketPrice == null || ticketPrice.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Ticket price must be greater than zero");
+        }
+
+        this.eventCode = eventCode;
+        this.name = name;
+        this.venue = venue;
+        this.category = category;
+        this.eventDateTime = eventDateTime;
+        this.ticketPrice = ticketPrice;
+        this.seatsAvailable = seatsAvailable;
+    }
 }
