@@ -44,6 +44,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             String userId = jwtService.extractUserId(token);
             String role = jwtService.extractRole(token);
 
+            if (userId == null || userId.isBlank() || role == null || role.isBlank()) {
+                throw new IllegalArgumentException("Invalid token claims");
+            }
+
             UsernamePasswordAuthenticationToken authentication =
                     new UsernamePasswordAuthenticationToken(
                             userId,
