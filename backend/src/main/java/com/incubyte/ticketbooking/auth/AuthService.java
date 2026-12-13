@@ -1,5 +1,6 @@
 package com.incubyte.ticketbooking.auth;
 
+import com.incubyte.ticketbooking.auth.dto.LoginRequest;
 import com.incubyte.ticketbooking.auth.dto.RegisterRequest;
 import com.incubyte.ticketbooking.user.Role;
 import com.incubyte.ticketbooking.user.User;
@@ -7,6 +8,9 @@ import com.incubyte.ticketbooking.user.UserRepository;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
+
+import java.util.Optional;
 
 @Service
 public class AuthService {
@@ -38,5 +42,22 @@ public class AuthService {
         );
 
         userRepository.save(user);
+
+    }
+
+    public void login(LoginRequest request) {
+
+        User user = userRepository.findByEmail(request.email())
+                .orElseThrow(() ->
+                        new InvalidCredentialsException("Invalid email or password"));
+
+        boolean passwordMatches = passwordEncoder.matches(
+                request.password(),
+                user.getPassword()
+        );
+
+        if (!passwordMatches) {
+            throw new InvalidCredentialsException("Invalid email or password");
+        }
     }
 }

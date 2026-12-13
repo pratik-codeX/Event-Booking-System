@@ -5,14 +5,14 @@ should AuthService call userRepository.save()? Why or why not?
 
 package com.incubyte.ticketbooking.auth;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import com.incubyte.ticketbooking.user.UserRepository;
+import com.incubyte.ticketbooking.auth.dto.LoginRequest;
 import com.incubyte.ticketbooking.auth.dto.RegisterRequest;
 
 import org.junit.jupiter.api.Test;
@@ -25,6 +25,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.incubyte.ticketbooking.user.User;
 import com.incubyte.ticketbooking.user.Role;
+
+import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
 public class AuthServiceTest 
@@ -67,4 +69,62 @@ void shouldRegisterUserWithHashedPasswordAndDefaultUserRole() {
     assertEquals(hashedPassword, savedUser.getPassword());
     assertEquals(Role.USER, savedUser.getRole());
 }
+
+    @Test
+    void shouldLoginSuccessfullyWithValidCredentials() {
+        String email = "test@gmail.com";
+        String rawPassword = "password123";
+        String hashedPassword = "$2a$10$hashedPassword";
+
+        User user = new User(email, hashedPassword, Role.USER);
+
+        when(userRepository.findByEmail(email))
+                .thenReturn(Optional.of(user));
+
+        when(passwordEncoder.matches(rawPassword, hashedPassword))
+                .thenReturn(true);
+
+        assertDoesNotThrow(() ->
+                authService.login(new LoginRequest(email, rawPassword))
+        );
+
+        verify(passwordEncoder).matches(rawPassword, hashedPassword);
+    }
+
+    @Test
+    void shouldThrowExceptionWhenEmailDoesNotExist() {
+        String email = "unknown@gmail.com";
+
+        when(userRepository.findByEmail(email))
+                .thenReturn(Optional.empty());
+
+        LoginRequest request = new LoginRequest(email, "password123");
+
+        assertThrows(InvalidCredentialsException.class,
+                () -> authService.login(request));
+
+        verifyNoInteractions(passwordEncoder);
+    }
+
+    @Test
+    void shouldThrowExceptionWhenPasswordIsIncorrect() {
+        String email = "test@gmail.com";
+        String rawPassword = "wrongpass123";
+        String hashedPassword = "$2a$10$hashedPassword";
+
+        User user = new User(email, hashedPassword, Role.USER);
+
+        when(userRepository.findByEmail(email))
+                .thenReturn(Optional.of(user));
+
+        when(passwordEncoder.matches(rawPassword, hashedPassword))
+                .thenReturn(false);
+
+        LoginRequest request = new LoginRequest(email, rawPassword);
+
+        assertThrows(InvalidCredentialsException.class,
+                () -> authService.login(request));
+
+        verify(passwordEncoder).matches(rawPassword, hashedPassword);
+    }
 }
