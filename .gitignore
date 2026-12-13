@@ -14,3 +14,11 @@ application-local.yaml
 application-secret*.properties
 application-secret*.yml
 application-secret*.yaml
+
+# Local database & dump files
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+pgdata/
+
