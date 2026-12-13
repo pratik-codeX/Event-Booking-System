@@ -41,6 +41,9 @@ public class AuthServiceTest
     @InjectMocks
     private AuthService authService;
 
+    @Mock
+    private JwtService jwtService;
+
    
 @Test
 void shouldRegisterUserWithHashedPasswordAndDefaultUserRole() {
@@ -126,5 +129,54 @@ void shouldRegisterUserWithHashedPasswordAndDefaultUserRole() {
                 () -> authService.login(request));
 
         verify(passwordEncoder).matches(rawPassword, hashedPassword);
+    }
+
+    @Test
+    void shouldReturnTokenWhenLoginIsSuccessful() {
+        String email = "test@gmail.com";
+        String rawPassword = "password123";
+        String hashedPassword = "$2a$10$hashedPassword";
+        String expectedToken = "generated-jwt-token";
+
+        User user = new User(email, hashedPassword, Role.USER);
+
+        when(userRepository.findByEmail(email))
+                .thenReturn(Optional.of(user));
+
+        when(passwordEncoder.matches(rawPassword, hashedPassword))
+                .thenReturn(true);
+
+        when(jwtService.generateToken(user.getId(), "USER"))
+                .thenReturn(expectedToken);
+
+        String actualToken = authService.login(
+                new LoginRequest(email, rawPassword)
+        );
+
+        assertEquals(expectedToken, actualToken);
+
+        verify(passwordEncoder).matches(rawPassword, hashedPassword);
+        verify(jwtService).generateToken(user.getId(), "USER");
+    }
+
+    @Test
+    void shouldNotSaveUserWhenEmailAlreadyExists() {
+        String email = "existing@gmail.com";
+
+        RegisterRequest request =
+                new RegisterRequest(email, "Password@123");
+
+        when(userRepository.existsByEmail(email))
+                .thenReturn(true);
+
+        assertThrows(
+                EmailAlreadyRegisteredException.class,
+                () -> authService.register(request)
+        );
+
+        verify(userRepository).existsByEmail(email);
+        verifyNoInteractions(passwordEncoder);
+        verify(userRepository, org.mockito.Mockito.never())
+                .save(org.mockito.ArgumentMatchers.any(User.class));
     }
 }

@@ -10,19 +10,20 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 
-import java.util.Optional;
-
 @Service
 public class AuthService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
 
     public AuthService(
             UserRepository userRepository,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            JwtService jwtService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
     }
 
     public void register(RegisterRequest request) {
@@ -45,7 +46,7 @@ public class AuthService {
 
     }
 
-    public void login(LoginRequest request) {
+    public String login(LoginRequest request) {
 
         User user = userRepository.findByEmail(request.email())
                 .orElseThrow(() ->
@@ -56,8 +57,15 @@ public class AuthService {
                 user.getPassword()
         );
 
-        if (!passwordMatches) {
+        if (!passwordMatches) 
+        {
             throw new InvalidCredentialsException("Invalid email or password");
         }
+
+        return jwtService.generateToken(
+        user.getId(),
+        user.getRole().name()
+        );
+
     }
 }

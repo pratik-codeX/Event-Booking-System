@@ -1,10 +1,13 @@
 package com.incubyte.ticketbooking.auth;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.incubyte.ticketbooking.auth.dto.LoginRequest;
 import com.incubyte.ticketbooking.auth.dto.RegisterRequest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +17,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 @WebMvcTest(AuthController.class)
 @AutoConfigureMockMvc(addFilters = false)
@@ -63,4 +70,21 @@ class AuthControllerTest {
 
         verifyNoInteractions(authService);
     }
+
+    @Test
+    void shouldReturnTokenWhenLoginIsSuccessful() throws Exception {
+    when(authService.login(any(LoginRequest.class)))
+            .thenReturn("sample-jwt-token");
+
+    mockMvc.perform(post("/api/auth/login")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {
+                    "email": "user@example.com",
+                    "password": "password123"
+                }
+                """))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.token").value("sample-jwt-token"));
+}
 }

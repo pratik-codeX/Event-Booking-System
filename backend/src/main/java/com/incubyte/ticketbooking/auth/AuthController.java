@@ -5,6 +5,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.incubyte.ticketbooking.auth.dto.LoginRequest;
+import com.incubyte.ticketbooking.auth.dto.LoginResponse;
 import com.incubyte.ticketbooking.auth.dto.RegisterRequest;
 
 import jakarta.validation.Valid;
@@ -26,4 +28,10 @@ public class AuthController
     {
         authService.register(request);
     }
+
+    @PostMapping("/login")
+    public LoginResponse login(@Valid @RequestBody LoginRequest request) {
+    String token = authService.login(request);
+    return new LoginResponse(token);
+}
 }
